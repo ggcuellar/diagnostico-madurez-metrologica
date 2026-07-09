@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diagnóstico de Madurez Metrológica</title>
+  <style>
+    :root {
+      --primary: #0057a3;
+      --primary-dark: #003f78;
+      --accent: #00a3a3;
+      --bg: #f5f7fa;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d9e1ec;
+      --ok: #0f766e;
+      --warn: #b45309;
+      --bad: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      padding: 24px 18px 28px;
+      text-align: center;
+    }
+    header h1 {
+      font-size: 1.45rem;
+      margin: 0 0 8px;
+    }
+    header p {
+      margin: 0;
+      font-size: 0.95rem;
+      opacity: 0.94;
+    }
+    main {
+      width: min(920px, 100%);
+      margin: -16px auto 40px;
+      padding: 0 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 6px 16px rgba(17, 24, 39, 0.06);
+    }
+    h2 {
+      font-size: 1.08rem;
+      margin: 0 0 10px;
+      color: var(--primary-dark);
+    }
+    h3 {
+      font-size: 1rem;
+      margin: 18px 0 10px;
+      color: var(--primary-dark);
+    }
+    label {
+      font-weight: 650;
+      display: block;
+      margin-bottom: 6px;
+    }
+    input[type="text"], input[type="date"], textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      background: white;
+    }
+    textarea { min-height: 70px; resize: vertical; }
+    .scale {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .scale-item {
+      border-left: 4px solid var(--accent);
+      background: #eef8fb;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+    .question {
+      padding: 14px 0;
+      border-top: 1px solid var(--border);
+    }
+    .question:first-of-type { border-top: 0; }
+    .question p {
+      margin: 0 0 10px;
+      font-weight: 600;
+    }
+    .options {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .option {
+      position: relative;
+    }
+    .option input {
+      position: absolute;
+      opacity: 0;
+    }
+    .option span {
+      display: block;
+      text-align: center;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 4px;
+      background: #fff;
+      font-weight: 700;
+      min-height: 44px;
+    }
+    .option input:checked + span {
+      background: var(--primary);
+      color: white;
+      border-color: var(--primary);
+    }
+    .caption {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 7px;
+    }
+    .actions {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr;
+      position: sticky;
+      bottom: 0;
+      background: rgba(245, 247, 250, 0.95);
+      padding: 12px 0;
+      backdrop-filter: blur(8px);
+    }
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 13px 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .primary { background: var(--primary); color: white; }
+    .secondary { background: #e5e7eb; color: #111827; }
+    .danger { background: #fee2e2; color: var(--bad); }
+    .result-grid {
+      display: grid;
+      gap: 10px;
+    }
+    .result-row {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #fff;
+    }
+    .result-row strong { display: block; margin-bottom: 6px; }
+    .bar {
+      height: 12px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar > div {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+    }
+    .score-large {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin: 8px 0 0;
+    }
+    .badge {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      background: #e0f2fe;
+      color: var(--primary-dark);
+      margin-top: 6px;
+    }
+    .hidden { display: none; }
+    .small { font-size: 0.9rem; color: var(--muted); }
+    @media (min-width: 720px) {
+      .actions { grid-template-columns: repeat(3, 1fr); position: static; }
+      header h1 { font-size: 1.8rem; }
+    }
+    @media print {
+      .actions, .no-print { display: none !important; }
+      body { background: white; }
+      main { margin: 0; width: 100%; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Diagnóstico de Madurez Metrológica</h1>
+    <p>Autoevaluación móvil basada en 6 dimensiones del sistema de mediciones</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Datos generales</h2>
+      <label for="org">Organización / área</label>
+      <input id="org" type="text" placeholder="Ej. Laboratorio de control de calidad" />
+      <br><br>
+      <label for="person">Responsable / participante</label>
+      <input id="person" type="text" placeholder="Nombre del participante" />
+      <br><br>
+      <label for="date">Fecha</label>
+      <input id="date" type="date" />
+    </section>
+
+    <section class="card">
+      <h2>Escala de valoración</h2>
+      <p class="small">Seleccione el nivel que mejor describe la situación actual de la organización.</p>
+      <div class="scale">
+        <div class="scale-item"><strong>0 — No existe:</strong> no hay prácticas definidas; si ocurre, es casual o no controlado.</div>
+        <div class="scale-item"><strong>1 — Inicial:</strong> se realiza sin reglas claras; depende de la experiencia de las personas.</div>
+        <div class="scale-item"><strong>2 — Parcial:</strong> está definido y se aplica en la mayoría de los casos, pero puede tener fallas.</div>
+        <div class="scale-item"><strong>3 — Controlado:</strong> está implementado, se controla, se hace seguimiento y se mejora.</div>
+      </div>
+    </section>
+
+    <form id="survey"></form>
+
+    <section class="card">
+      <h2>Observaciones generales</h2>
+      <textarea id="notes" placeholder="Registre comentarios, evidencias, debilidades o acciones propuestas..."></textarea>
+    </section>
+
+    <div class="actions no-print">
+      <button class="primary" type="button" onclick="calculate()">Calcular resultado</button>
+      <button class="secondary" type="button" onclick="downloadReport()">Descargar reporte PDF</button>
+      <button class="danger" type="button" onclick="resetForm()">Limpiar</button>
+    </div>
+
+    <section id="results" class="card hidden">
+      <h2>Resultado del diagnóstico</h2>
+      <div id="summary"></div>
+      <h3>Resultados por dimensión</h3>
+      <div id="dimensionResults" class="result-grid"></div>
+      <h3>Recomendación general</h3>
+      <p id="recommendation"></p>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    const dimensions = [
+      {
+        title: "Dimensión 1 — Dirección y gobernanza metrológica",
+        qs: [
+          "¿Existe un responsable claramente definido para la gestión de las mediciones en la organización?",
+          "¿Se han identificado las mediciones críticas que impactan la calidad del producto o proceso?",
+          "¿La organización tiene lineamientos o criterios definidos para asegurar la confianza de las mediciones?"
+        ]
+      },
+      {
+        title: "Dimensión 2 — Control de equipos de medición",
+        qs: [
+          "¿Se dispone de un inventario actualizado de los equipos de medición?",
+          "¿Los equipos están identificados y se conoce su estado (vigente, vencido, fuera de servicio)?",
+          "¿Se controlan las condiciones de uso, almacenamiento y ambiente de los equipos?"
+        ]
+      },
+      {
+        title: "Dimensión 3 — Confirmación metrológica",
+        qs: [
+          "¿Los equipos de medición se calibran y verifican periódicamente?",
+          "¿Los resultados de calibración tienen trazabilidad a patrones reconocidos?",
+          "¿Se revisan y analizan los certificados de calibración antes de su uso?"
+        ]
+      },
+      {
+        title: "Dimensión 4 — Ejecución de mediciones",
+        qs: [
+          "¿Existen métodos o procedimientos documentados y definidos para realizar las mediciones?",
+          "¿Se cuenta con criterios definidos y evidencia para asegurar la idoneidad y la competencia del personal que realiza mediciones?",
+          "¿Se controlan las condiciones ambientales y estructurales bajo las cuales se realizan las mediciones?"
+        ]
+      },
+      {
+        title: "Dimensión 5 — Control de resultados",
+        qs: [
+          "¿Se establecen criterios para aceptar o rechazar los resultados de una medición?",
+          "¿Se analizan los resultados de las mediciones para detectar errores o desviaciones en los procesos?",
+          "¿Se evalúa la incertidumbre de las mediciones cuando es necesario?"
+        ]
+      },
+      {
+        title: "Dimensión 6 — Mejora y gestión del riesgo",
+        qs: [
+          "¿Cuando se identifican errores de medición se investigan las causas?",
+          "¿Se realizan revisiones o auditorías periódicas al sistema de medición?",
+          "¿Se evalúa el impacto que pueden tener los errores de medición y sus incertidumbres en el producto o proceso?"
+        ]
+      }
+    ];
+
+    function renderSurvey() {
+      const form = document.getElementById("survey");
+      form.innerHTML = "";
+      dimensions.forEach((dim, di) => {
+        const section = document.createElement("section");
+        section.className = "card";
+        section.innerHTML = `<h2>${dim.title}</h2>`;
+        dim.qs.forEach((q, qi) => {
+          const name = `d${di}q${qi}`;
+          const div = document.createElement("div");
+          div.className = "question";
+          div.innerHTML = `
+            <p>${di + 1}.${qi + 1} ${q}</p>
+            <div class="options">
+              ${[0,1,2,3].map(v => `
+                <label class="option">
+                  <input type="radio" name="${name}" value="${v}">
+                  <span>${v}</span>
+                </label>`).join("")}
+            </div>
+            <div class="caption">0 No existe · 1 Inicial · 2 Parcial · 3 Controlado</div>
+          `;
+          section.appendChild(div);
+        });
+        form.appendChild(section);
+      });
+    }
+
+    function getLevel(score) {
+      if (score < 0.75) return "No existe";
+      if (score < 1.50) return "Inicial";
+      if (score < 2.50) return "Parcial";
+      return "Controlado";
+    }
+
+    function getRecommendation(avg) {
+      if (avg < 0.75) return "La organización requiere establecer prácticas básicas de gestión metrológica: responsables, inventario, criterios de control y registros mínimos.";
+      if (avg < 1.50) return "La organización cuenta con prácticas iniciales, pero debe documentar criterios, asegurar consistencia, controlar registros y reducir la dependencia de la experiencia individual.";
+      if (avg < 2.50) return "La organización tiene un sistema parcialmente implementado; conviene fortalecer seguimiento, análisis de certificados, control de resultados y gestión del riesgo metrológico.";
+      return "La organización muestra un sistema controlado; se recomienda mantener el seguimiento, usar indicadores, auditar periódicamente y promover la mejora continua.";
+    }
+
+    function calculate(showAlert = true) {
+      let total = 0, answered = 0;
+      const dimScores = [];
+
+      dimensions.forEach((dim, di) => {
+        let dsum = 0, dans = 0;
+        dim.qs.forEach((_, qi) => {
+          const checked = document.querySelector(`input[name="d${di}q${qi}"]:checked`);
+          if (checked) {
+            dsum += Number(checked.value);
+            total += Number(checked.value);
+            answered++;
+            dans++;
+          }
+        });
+        dimScores.push({ title: dim.title, sum: dsum, answered: dans, avg: dans ? dsum / dans : 0 });
+      });
+
+      if (answered < 18 && showAlert) {
+        alert(`Faltan ${18 - answered} preguntas por responder.`);
+        return null;
+      }
+
+      const avg = answered ? total / answered : 0;
+      const pct = (avg / 3) * 100;
+
+      document.getElementById("results").classList.remove("hidden");
+      document.getElementById("summary").innerHTML = `
+        <p>Puntaje global promedio:</p>
+        <div class="score-large">${avg.toFixed(2)} / 3.00</div>
+        <span class="badge">${getLevel(avg)}</span>
+        <div class="bar" style="margin-top:12px"><div style="width:${pct}%"></div></div>
+      `;
+      document.getElementById("dimensionResults").innerHTML = dimScores.map(d => {
+        const p = (d.avg / 3) * 100;
+        return `
+          <div class="result-row">
+            <strong>${d.title}</strong>
+            Promedio: ${d.avg.toFixed(2)} / 3.00 — ${getLevel(d.avg)}
+            <div class="bar" style="margin-top:8px"><div style="width:${p}%"></div></div>
+          </div>`;
+      }).join("");
+      document.getElementById("recommendation").textContent = getRecommendation(avg);
+      document.getElementById("results").scrollIntoView({ behavior: "smooth" });
+      return { avg, dimScores };
+    }
+
+    function downloadReport() {
+      const result = calculate(false);
+      if (!result) return;
+      const org = document.getElementById("org").value || "No informado";
+      const person = document.getElementById("person").value || "No informado";
+      const date = document.getElementById("date").value || "No informada";
+      const notes = document.getElementById("notes").value || "Sin observaciones";
+
+      if (window.jspdf && window.jspdf.jsPDF) {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "letter" });
+        const margin = 14;
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        let y = 16;
+
+        function addText(text, bold = false, size = 10) {
+          doc.setFont("helvetica", bold ? "bold" : "normal");
+          doc.setFontSize(size);
+          const wrapped = doc.splitTextToSize(text, pageWidth - margin * 2);
+          wrapped.forEach(line => {
+            if (y > pageHeight - 16) {
+              doc.addPage();
+              y = 16;
+            }
+            doc.text(line, margin, y);
+            y += size >= 13 ? 7 : 5;
+          });
+        }
+
+        addText("Diagnóstico de Madurez Metrológica", true, 14);
+        addText(`Organización/área: ${org}`);
+        addText(`Responsable/participante: ${person}`);
+        addText(`Fecha: ${date}`);
+        y += 3;
+        addText(`Resultado global: ${result.avg.toFixed(2)} / 3.00 — ${getLevel(result.avg)}`, true);
+        y += 3;
+        addText("Resultados por dimensión", true);
+        result.dimScores.forEach(d => addText(`• ${d.title}: ${d.avg.toFixed(2)} / 3.00 — ${getLevel(d.avg)}`));
+        y += 3;
+        addText("Recomendación", true);
+        addText(getRecommendation(result.avg));
+        y += 3;
+        addText("Observaciones", true);
+        addText(notes);
+        y += 4;
+        addText("Escala: 0 No existe · 1 Inicial · 2 Parcial · 3 Controlado");
+        doc.save("diagnostico_madurez_metrologica.pdf");
+      } else {
+        alert("No se pudo cargar el generador PDF. Se abrirá la opción de impresión para guardar como PDF.");
+        window.print();
+      }
+    }
+
+    function resetForm() {
+      if (!confirm("¿Desea borrar todas las respuestas?")) return;
+      document.querySelectorAll("input[type='radio']").forEach(i => i.checked = false);
+      document.getElementById("org").value = "";
+      document.getElementById("person").value = "";
+      document.getElementById("notes").value = "";
+      document.getElementById("date").valueAsDate = new Date();
+      document.getElementById("results").classList.add("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    renderSurvey();
+    document.getElementById("date").valueAsDate = new Date();
+  </script>
+</body>
+</html>
